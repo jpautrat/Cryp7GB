@@ -1,0 +1,64 @@
+{
+    "models": {
+        "transformer": {
+            "enabled": true,
+            "path": "models/pretrained/transformer_model.pth",
+            "type": "pytorch",
+            "weight": 0.4
+        },
+        "random_forest": {
+            "enabled": true,
+            "path": "models/pretrained/rf_model.pkl",
+            "type": "sklearn",
+            "weight": 0.15
+        },
+        "lstm": {
+            "enabled": true,
+            "path": "models/pretrained/lstm_model.pth",
+            "type": "pytorch",
+            "weight": 0.3
+        }
+    },
+    "model_selection": {
+        "method": "ensemble",
+        "update_interval": 3600,
+        "performance_window": 24
+    },
+    "prediction": {
+        "threshold": 0.6,
+        "horizon": 12,
+        "min_models": 1
+    },
+    "trading": {
+        "exchanges": ["kraken"],
+        "trading_pairs": {
+            "kraken": ["BTC/USD", "ETH/USD", "XRP/USD", "LTC/USD", "ADA/USD"]
+        },
+        "candle_limit": 200,
+        "update_interval": 10,
+        "scan_interval": 0.05,
+        "trading_fee": 0.0026,
+        "min_order_size_btc": 5e-05,
+        "max_open_orders": 80,
+        "confidence_threshold": 0.6
+    },
+    "risk": {
+        "max_position_pct": 0.15,
+        "max_drawdown_pct": 0.25,
+        "max_open_positions": 10,
+        "var_confidence": 0.95,
+        "var_window": 100
+    },
+    "system": {
+        "name": "Institutional Crypto Trading System",
+        "version": "1.0.0",
+        "simulation_mode": false,
+        "test_mode": false,
+        "live_trading_only": true,
+        "use_real_data": true,
+        "use_real_models": true,
+        "validate_models": true,
+        "gpu_enabled": true,
+        "gpu_memory_limit": 6144
+    }
+}

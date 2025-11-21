@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Health Dashboard - Institutional Crypto Trading System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <style>
+        body {
+            background-color: #1a1a1a;
+            color: #ffffff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .card {
+            background-color: #2d2d2d;
+            border: 1px solid #404040;
+            margin-bottom: 20px;
+        }
+        
+        .card-header {
+            background-color: #404040;
+            color: #ffffff;
+            font-weight: bold;
+        }
+        
+        .status-healthy {
+            color: #4caf50;
+        }
+        
+        .status-degraded {
+            color: #ff9800;
+        }
+        
+        .status-unhealthy {
+            color: #f44336;
+        }
+        
+        .status-unknown {
+            color: #9e9e9e;
+        }
+        
+        .status-starting {
+            color: #2196f3;
+        }
+        
+        .status-stopping {
+            color: #9c27b0;
+        }
+        
+        .alert-card {
+            border-left-width: 5px;
+        }
+        
+        .alert-info {
+            border-left-color: #2196f3;
+        }
+        
+        .alert-warning {
+            border-left-color: #ff9800;
+        }
+        
+        .alert-error {
+            border-left-color: #f44336;
+        }
+        
+        .service-card {
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .service-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .metric-card {
+            text-align: center;
+        }
+        
+        .metric-value {
+            font-size: 2rem;
+            font-weight: bold;
+        }
+        
+        .metric-label {
+            font-size: 0.9rem;
+            color: #aaaaaa;
+        }
+        
+        .instance-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        #health-gauge {
+            width: 100%;
+            height: 150px;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">
+                <i class="bi bi-activity"></i> System Health Dashboard
+            </a>
+            <span class="navbar-text" id="system-time">
+                Loading...
+            </span>
+        </div>
+    </nav>
+    
+    <div class="container-fluid mt-4">
+        <div class="row">
+            <!-- System Overview -->
+            <div class="col-md-3">
+                <div class="card">
+                    <div class="card-header">
+                        System Overview
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-4">
+                            <div id="health-gauge"></div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-6 mb-3">
+                                <div class="metric-card">
+                                    <div class="metric-value" id="total-services">0</div>
+                                    <div class="metric-label">Total Services</div>
+                                </div>
+                            </div>
+                            <div class="col-6 mb-3">
+                                <div class="metric-card">
+                                    <div class="metric-value status-healthy" id="healthy-services">0</div>
+                                    <div class="metric-label">Healthy Services</div>
+                                </div>
+                            </div>
+                            <div class="col-6 mb-3">
+                                <div class="metric-card">
+                                    <div class="metric-value status-degraded" id="degraded-services">0</div>
+                                    <div class="metric-label">Degraded Services</div>
+                                </div>
+                            </div>
+                            <div class="col-6 mb-3">
+                                <div class="metric-card">
+                                    <div class="metric-value status-unhealthy" id="unhealthy-services">0</div>
+                                    <div class="metric-label">Unhealthy Services</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Alerts -->
+                <div class="card">
+                    <div class="card-header">
+                        Recent Alerts
+                    </div>
+                    <div class="card-body p-0">
+                        <div id="alerts-container">
+                            <div class="p-3 text-center text-muted">
+                                No alerts
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Services List -->
+            <div class="col-md-9">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span>Services</span>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="auto-refresh" checked>
+                            <label class="form-check-label" for="auto-refresh">Auto Refresh</label>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row" id="services-container">
+                            <div class="col-12 text-center text-muted py-5">
+                                <i class="bi bi-hourglass-split fs-1"></i>
+                                <p class="mt-3">Loading services...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Service Details Modal -->
+    <div class="modal fade" id="service-details-modal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content bg-dark">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="service-details-title">Service Details</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header">Service Info</div>
+                                <div class="card-body">
+                                    <table class="table table-dark table-sm">
+                                        <tr>
+                                            <th>Name:</th>
+                                            <td id="service-name"></td>
+                                        </tr>
+                                        <tr>
+                                            <th>Status:</th>
+                                            <td id="service-status"></td>
+                                        </tr>
+                                        <tr>
+                                            <th>Instances:</th>
+                                            <td id="service-instances"></td>
+                                        </tr>
+                                        <tr>
+                                            <th>Healthy:</th>
+                                            <td id="service-healthy"></td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card h-100">
+                                <div class="card-header">Service Metrics</div>
+                                <div class="card-body" id="service-metrics">
+                                    <div class="text-center text-muted py-4">
+                                        No metrics available
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">Instances</div>
+                        <div class="card-body p-0">
+                            <div class="instance-list" id="instance-list">
+                                <div class="text-center text-muted py-4">
+                                    No instances available
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    
+    <script>
+        // WebSocket connection
+        let ws;
+        let servicesData = {};
+        let metricsData = {};
+        let alertsData = [];
+        let autoRefresh = true;
+        
+        // Service details modal
+        const serviceDetailsModal = new bootstrap.Modal(document.getElementById('service-details-modal'));
+        
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', () => {
+            // Initialize WebSocket
+            connectWebSocket();
+            
+            // Initialize health gauge
+            initializeHealthGauge();
+            
+            // Set up auto-refresh toggle
+            document.getElementById('auto-refresh').addEventListener('change', (e) => {
+                autoRefresh = e.target.checked;
+            });
+            
+            // Update system time
+            updateSystemTime();
+            setInterval(updateSystemTime, 1000);
+        });
+        
+        function connectWebSocket() {
+            // Close existing connection if any
+            if (ws) {
+                ws.close();
+            }
+            
+            // Create new WebSocket connection
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            ws = new WebSocket(`${protocol}//${window.location.host}/ws`);
+            
+            ws.onopen = () => {
+                console.log('WebSocket connection established');
+            };
+            
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                
+                if (autoRefresh) {
+                    // Update data
+                    servicesData = data.services;
+                    metricsData = data.metrics;
+                    alertsData = data.alerts;
+                    
+                    // Update UI
+                    updateDashboard();
+                }
+            };
+            
+            ws.onclose = () => {
+                console.log('WebSocket connection closed. Reconnecting...');
+                setTimeout(connectWebSocket, 2000);
+            };
+            
+            ws.onerror = (error) => {
+                console.error('WebSocket error:', error);
+            };
+        }
+        
+        function updateDashboard() {
+            // Update system metrics
+            updateSystemMetrics();
+            
+            // Update services list
+            updateServicesList();
+            
+            // Update alerts
+            updateAlerts();
+            
+            // Update health gauge
+            updateHealthGauge();
+        }
+        
+        function updateSystemTime() {
+            const now = new Date();
+            document.getElementById('system-time').textContent = now.toLocaleString();
+        }
+        
+        function updateSystemMetrics() {
+            document.getElementById('total-services').textContent = metricsData.total_services || 0;
+            document.getElementById('healthy-services').textContent = metricsData.healthy_services || 0;
+            document.getElementById('degraded-services').textContent = metricsData.degraded_services || 0;
+            document.getElementById('unhealthy-services').textContent = metricsData.unhealthy_services || 0;
+        }
+        
+        function updateServicesList() {
+            const container = document.getElementById('services-container');
+            
+            // Clear container
+            container.innerHTML = '';
+            
+            // Check if there are services
+            if (Object.keys(servicesData).length === 0) {
+                container.innerHTML = `
+                    <div class="col-12 text-center text-muted py-5">
+                        <i class="bi bi-exclamation-triangle fs-1"></i>
+                        <p class="mt-3">No services found</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            // Add service cards
+            for (const [name, service] of Object.entries(servicesData)) {
+                const card = document.createElement('div');
+                card.className = 'col-md-4 mb-4';
+                card.innerHTML = `
+                    <div class="card service-card" data-service="${name}">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <span>${name}</span>
+                            <span class="status-${service.status.toLowerCase()}">
+                                <i class="bi ${getStatusIcon(service.status)}"></i>
+                            </span>
+                        </div>
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Status:</span>
+                                <span class="status-${service.status.toLowerCase()}">${service.status}</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Instances:</span>
+                                <span>${service.healthy}/${service.total}</span>
+                            </div>
+                            <div class="progress bg-dark">
+                                <div class="progress-bar bg-success" role="progressbar" 
+                                    style="width: ${(service.healthy / service.total) * 100}%" 
+                                    aria-valuenow="${service.healthy}" 
+                                    aria-valuemin="0" 
+                                    aria-valuemax="${service.total}">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                container.appendChild(card);
+                
+                // Add click event to show service details
+                card.querySelector('.service-card').addEventListener('click', () => {
+                    showServiceDetails(name);
+                });
+            }
+        }
+        
+        function updateAlerts() {
+            const container = document.getElementById('alerts-container');
+            
+            // Clear container
+            container.innerHTML = '';
+            
+            // Check if there are alerts
+            if (alertsData.length === 0) {
+                container.innerHTML = `
+                    <div class="p-3 text-center text-muted">
+                        No alerts
+                    </div>
+                `;
+                return;
+            }
+            
+            // Add alert cards
+            for (const alert of alertsData) {
+                const card = document.createElement('div');
+                card.className = `card alert-card alert-${alert.level} mb-2 mx-2`;
+                card.innerHTML = `
+                    <div class="card-body p-2">
+                        <div class="d-flex justify-content-between">
+                            <small class="text-muted">${alert.source}</small>
+                            <small class="text-muted">${formatTime(alert.timestamp)}</small>
+                        </div>
+                        <p class="mb-0">${alert.message}</p>
+                    </div>
+                `;
+                
+                container.appendChild(card);
+            }
+        }
+        
+        function initializeHealthGauge() {
+            const data = [
+                {
+                    domain: { x: [0, 1], y: [0, 1] },
+                    value: 0,
+                    title: { text: "System Health" },
+                    type: "indicator",
+                    mode: "gauge+number",
+                    gauge: {
+                        axis: { range: [null, 100] },
+                        bar: { color: "#4caf50" },
+                        steps: [
+                            { range: [0, 33], color: "#f44336" },
+                            { range: [33, 66], color: "#ff9800" },
+                            { range: [66, 100], color: "#4caf50" }
+                        ],
+                        threshold: {
+                            line: { color: "white", width: 4 },
+                            thickness: 0.75,
+                            value: 0
+                        }
+                    }
+                }
+            ];
+            
+            const layout = {
+                margin: { t: 0, b: 0, l: 0, r: 0 },
+                paper_bgcolor: "#2d2d2d",
+                font: { color: "white" }
+            };
+            
+            Plotly.newPlot('health-gauge', data, layout);
+        }
+        
+        function updateHealthGauge() {
+            const healthPercentage = metricsData.health_percentage || 0;
+            
+            Plotly.update('health-gauge', {
+                value: healthPercentage,
+                'gauge.threshold.value': healthPercentage
+            });
+        }
+        
+        function showServiceDetails(serviceName) {
+            const service = servicesData[serviceName];
+            
+            if (!service) {
+                return;
+            }
+            
+            // Set service info
+            document.getElementById('service-details-title').textContent = serviceName;
+            document.getElementById('service-name').textContent = serviceName;
+            document.getElementById('service-status').innerHTML = `
+                <span class="status-${service.status.toLowerCase()}">
+                    <i class="bi ${getStatusIcon(service.status)}"></i> ${service.status}
+                </span>
+            `;
+            document.getElementById('service-instances').textContent = service.total;
+            document.getElementById('service-healthy').textContent = `${service.healthy}/${service.total}`;
+            
+            // Set service metrics
+            const metricsContainer = document.getElementById('service-metrics');
+            
+            if (service.instances.length > 0 && service.instances[0].metrics) {
+                const metrics = service.instances[0].metrics;
+                let metricsHtml = '<div class="row">';
+                
+                for (const [key, value] of Object.entries(metrics)) {
+                    if (typeof value === 'number') {
+                        metricsHtml += `
+                            <div class="col-md-6 mb-3">
+                                <div class="metric-card">
+                                    <div class="metric-value">${formatMetricValue(value)}</div>
+                                    <div class="metric-label">${formatMetricName(key)}</div>
+                                </div>
+                            </div>
+                        `;
+                    }
+                }
+                
+                metricsHtml += '</div>';
+                metricsContainer.innerHTML = metricsHtml;
+            } else {
+                metricsContainer.innerHTML = `
+                    <div class="text-center text-muted py-4">
+                        No metrics available
+                    </div>
+                `;
+            }
+            
+            // Set instances list
+            const instancesContainer = document.getElementById('instance-list');
+            
+            if (service.instances.length > 0) {
+                let instancesHtml = '<div class="list-group list-group-flush">';
+                
+                for (const instance of service.instances) {
+                    instancesHtml += `
+                        <div class="list-group-item bg-dark">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h6 class="mb-0">
+                                    <span class="status-${instance.status.toLowerCase()}">
+                                        <i class="bi ${getStatusIcon(instance.status)}"></i>
+                                    </span>
+                                    ${instance.host}:${instance.port}
+                                </h6>
+                                <small class="text-muted">ID: ${instance.id.substring(0, 8)}...</small>
+                            </div>
+                            <div class="mt-2">
+                                <small class="text-muted">Status: <span class="status-${instance.status.toLowerCase()}">${instance.status}</span></small>
+                                <br>
+                                <small class="text-muted">Details: ${instance.details}</small>
+                                <br>
+                                <small class="text-muted">Last Check: ${formatTime(instance.last_check)}</small>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                instancesHtml += '</div>';
+                instancesContainer.innerHTML = instancesHtml;
+            } else {
+                instancesContainer.innerHTML = `
+                    <div class="text-center text-muted py-4">
+                        No instances available
+                    </div>
+                `;
+            }
+            
+            // Show modal
+            serviceDetailsModal.show();
+        }
+        
+        function getStatusIcon(status) {
+            switch (status.toLowerCase()) {
+                case 'healthy':
+                    return 'bi-check-circle-fill';
+                case 'degraded':
+                    return 'bi-exclamation-triangle-fill';
+                case 'unhealthy':
+                    return 'bi-x-circle-fill';
+                case 'starting':
+                    return 'bi-arrow-up-circle-fill';
+                case 'stopping':
+                    return 'bi-arrow-down-circle-fill';
+                default:
+                    return 'bi-question-circle-fill';
+            }
+        }
+        
+        function formatTime(timestamp) {
+            if (!timestamp) return 'N/A';
+            
+            const date = new Date(timestamp * 1000);
+            return date.toLocaleTimeString();
+        }
+        
+        function formatMetricName(name) {
+            return name
+                .replace(/_/g, ' ')
+                .replace(/\b\w/g, l => l.toUpperCase());
+        }
+        
+        function formatMetricValue(value) {
+            if (typeof value !== 'number') return value;
+            
+            // Format percentages
+            if (name.includes('percentage') || name.includes('percent')) {
+                return `${value.toFixed(1)}%`;
+            }
+            
+            // Format large numbers
+            if (value > 1000000) {
+                return `${(value / 1000000).toFixed(1)}M`;
+            } else if (value > 1000) {
+                return `${(value / 1000).toFixed(1)}K`;
+            }
+            
+            // Format decimals
+            if (value % 1 !== 0) {
+                return value.toFixed(2);
+            }
+            
+            return value;
+        }
+    </script>
+</body>
+</html>

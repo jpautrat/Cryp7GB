@@ -1,0 +1,65 @@
+{
+    "system": {
+        "simulation_mode": false,
+        "test_mode": false,
+        "live_trading_only": true,
+        "use_real_data": true,
+        "use_real_models": true
+    },
+    "risk": {
+        "portfolio_stop_loss": 0.15,
+        "position_stop_loss": 0.05,
+        "max_correlation": 0.7,
+        "volatility_threshold": 0.05,
+        "max_exposure": 0.8,
+        "min_liquidity": 1000000,
+        "var_confidence": 0.95,
+        "es_confidence": 0.95,
+        "volatility_window": 30,
+        "correlation_window": 30,
+        "timeframes": ["1m", "5m", "15m", "1h", "4h", "1d"],
+        "max_lookback_bars": 500,
+
+        "market_regime": {
+            "lookback_window": 100,
+            "volatility_window": 20,
+            "trend_window": 50,
+            "extreme_vol_percentile": 0.95,
+            "breakout_threshold": 2.0
+        },
+
+        "correlation": {
+            "lookback_window": 100,
+            "threshold": 0.7,
+            "max_cluster_exposure": 0.3
+        },
+
+        "drawdown": {
+            "max_drawdown_pct": 0.25,
+            "warning_drawdown_pct": 0.15,
+            "cooldown_period_s": 3600,
+            "recovery_threshold_pct": 0.05,
+            "position_scale_factor": 0.5
+        },
+
+        "circuit_breaker_levels": {
+            "1m": 0.05,
+            "5m": 0.08,
+            "15m": 0.12,
+            "1h": 0.15,
+            "4h": 0.20,
+            "1d": 0.25
+        },
+
+        "limits": {
+            "portfolio_var_limit": 0.05,
+            "portfolio_es_limit": 0.08,
+            "portfolio_exposure_limit": 0.8,
+            "portfolio_concentration_limit": 0.5,
+            "position_limit": 1.0,
+            "order_size_limit": 0.1,
+            "volatility_limit": 0.05,
+            "correlation_limit": 0.7
+        }
+    }
+}

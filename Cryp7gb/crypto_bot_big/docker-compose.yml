@@ -1,0 +1,191 @@
+version: '3.8'
+
+services:
+  trading_system:
+    build: .
+    container_name: trading_system
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+    environment:
+      - POSTGRES_HOST=postgres
+      - REDIS_HOST=redis
+      - INFLUXDB_HOST=influxdb
+      - SERVICE_REGISTRY_HOST=service_registry
+      - SERVICE_REGISTRY_PORT=8500
+      - MESSAGE_BUS_SERVERS=kafka:9092
+    depends_on:
+      - postgres
+      - redis
+      - influxdb
+      - kafka
+      - service_registry
+      - risk_service
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  service_registry:
+    build:
+      context: .
+      dockerfile: src/services/registry/Dockerfile
+    container_name: service_registry
+    ports:
+      - "8500:8500"
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+    environment:
+      - SERVICE_PORT=8500
+
+  risk_service:
+    build:
+      context: .
+      dockerfile: src/services/risk/Dockerfile
+    container_name: risk_service
+    ports:
+      - "8504:8504"
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./config:/app/config
+    environment:
+      - SERVICE_PORT=8504
+      - SERVICE_REGISTRY_HOST=service_registry
+      - SERVICE_REGISTRY_PORT=8500
+      - MESSAGE_BUS_SERVERS=kafka:9092
+      - POSTGRES_HOST=postgres
+      - REDIS_HOST=redis
+      - SIMULATION_MODE=false
+      - TEST_MODE=false
+      - LIVE_TRADING_ONLY=true
+      - USE_REAL_DATA=true
+      - USE_REAL_MODELS=true
+    depends_on:
+      - postgres
+      - redis
+      - kafka
+      - service_registry
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  model_service:
+    build:
+      context: .
+      dockerfile: src/services/model/Dockerfile
+    container_name: model_service
+    ports:
+      - "8503:8503"
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./config:/app/config
+      - ./models:/app/models
+    environment:
+      - SERVICE_PORT=8503
+      - SERVICE_REGISTRY_HOST=service_registry
+      - SERVICE_REGISTRY_PORT=8500
+      - MESSAGE_BUS_SERVERS=kafka:9092
+      - POSTGRES_HOST=postgres
+      - REDIS_HOST=redis
+      - SIMULATION_MODE=false
+      - TEST_MODE=false
+      - LIVE_TRADING_ONLY=true
+      - USE_REAL_DATA=true
+      - USE_REAL_MODELS=true
+      - VALIDATE_MODELS=true
+    depends_on:
+      - postgres
+      - redis
+      - kafka
+      - service_registry
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  postgres:
+    image: postgres:15
+    container_name: trading_postgres
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_USER=trading
+      - POSTGRES_PASSWORD=trading123
+      - POSTGRES_DB=tradingdb
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./src/data/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+
+  redis:
+    image: redis:7
+    container_name: trading_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+  influxdb:
+    image: influxdb:2.7
+    container_name: trading_influxdb
+    ports:
+      - "8086:8086"
+    environment:
+      - DOCKER_INFLUXDB_INIT_MODE=setup
+      - DOCKER_INFLUXDB_INIT_USERNAME=admin
+      - DOCKER_INFLUXDB_INIT_PASSWORD=trading123
+      - DOCKER_INFLUXDB_INIT_ORG=trading-system
+      - DOCKER_INFLUXDB_INIT_BUCKET=market_data
+    volumes:
+      - influxdb_data:/var/lib/influxdb2
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.4.0
+    container_name: zookeeper
+    ports:
+      - "2181:2181"
+    environment:
+      - ZOOKEEPER_CLIENT_PORT=2181
+      - ZOOKEEPER_TICK_TIME=2000
+    volumes:
+      - zookeeper_data:/var/lib/zookeeper/data
+      - zookeeper_log:/var/lib/zookeeper/log
+
+  kafka:
+    image: confluentinc/cp-kafka:7.4.0
+    container_name: kafka
+    ports:
+      - "9092:9092"
+    depends_on:
+      - zookeeper
+    environment:
+      - KAFKA_BROKER_ID=1
+      - KAFKA_ZOOKEEPER_CONNECT=zookeeper:2181
+      - KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://kafka:9092
+      - KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1
+      - KAFKA_TRANSACTION_STATE_LOG_MIN_ISR=1
+      - KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR=1
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+
+volumes:
+  postgres_data:
+  redis_data:
+  influxdb_data:
+  zookeeper_data:
+  zookeeper_log:
+  kafka_data:

@@ -1,0 +1,10 @@
+{
+    "transformer": {
+        "path": "models/pretrained/transformer_model.pth",
+        "type": "pytorch",
+        "class_name": "TimeSeriesTransformer",
+        "input_dim": 9,
+        "enabled": true,
+        "weight": 1.0
+    }
+}

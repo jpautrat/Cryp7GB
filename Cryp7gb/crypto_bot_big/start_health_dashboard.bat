@@ -1,0 +1,26 @@
+@echo off
+echo.
+echo Starting System Health Dashboard for Institutional Crypto Trading System
+echo.
+
+REM Create necessary directories
+if not exist "logs" mkdir logs
+if not exist "static" mkdir static
+
+REM Set Python path
+set PYTHONPATH=%CD%
+
+REM Start the service registry if not already running
+start "Service Registry" cmd /c "python src/services/registry/service_registry.py"
+
+REM Wait for service registry to start
+timeout /t 5 /nobreak > nul
+
+REM Start the system health dashboard
+python src/services/monitor/system_health_dashboard.py
+
+echo.
+echo System Health Dashboard stopped
+echo.
+
+pause

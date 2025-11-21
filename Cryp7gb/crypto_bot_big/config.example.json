@@ -1,0 +1,157 @@
+{
+  "system": {
+    "name": "Institutional Crypto Trading System",
+    "version": "1.0.0",
+    "max_threads": 16,
+    "gpu_enabled": true,
+    "gpu_memory_limit": 6144,
+    "log_level": "INFO",
+    "simulation_mode": false,
+    "test_mode": false,
+    "live_trading_only": true,
+    "use_real_data": true,
+    "use_real_models": true,
+    "validate_models": true
+  },
+  "trading": {
+    "exchanges": ["kraken"],
+    "trading_pairs": {
+      "kraken": [
+        "BTC/USD",
+        "ETH/USD",
+        "XRP/USD",
+        "ADA/USD",
+        "DOT/USD",
+        "SOL/USD",
+        "DOGE/USD",
+        "MATIC/USD"
+      ]
+    },
+    "default_leverage": 1,
+    "max_leverage": 3,
+    "min_order_size": {
+      "BTC": 0.0001,
+      "ETH": 0.01,
+      "default": 0.1
+    },
+    "timeframes": [
+      "1m",
+      "5m",
+      "15m",
+      "1h",
+      "4h",
+      "1d"
+    ]
+  },
+  "risk": {
+    "portfolio_stop_loss": 0.15,
+    "position_stop_loss": 0.05,
+    "max_correlation": 0.7,
+    "volatility_threshold": 0.05,
+    "max_exposure": 0.8,
+    "min_liquidity": 1000000,
+    "var_confidence": 0.95,
+    "es_confidence": 0.95,
+    "volatility_window": 30,
+    "correlation_window": 30
+  },
+  "ml": {
+    "model_update_interval": 3600,
+    "training_window": 30,
+    "batch_size": 64,
+    "prediction_horizons": [1, 5, 15, 60],
+    "confidence_threshold": 0.75
+  },
+  "services": {
+    "registry": {
+      "host": "localhost",
+      "port": 8500
+    },
+    "message_bus": {
+      "bootstrap_servers": "localhost:9092",
+      "topics": {
+        "market_data": 16,
+        "trading_signals": 8,
+        "orders": 8,
+        "executions": 8,
+        "risk_events": 4,
+        "system_metrics": 4
+      }
+    },
+    "market_data": {
+      "host": "localhost",
+      "port": 8501,
+      "cache_size": 1000,
+      "update_interval_ms": 100
+    },
+    "strategy": {
+      "host": "localhost",
+      "port": 8502,
+      "evaluation_interval_ms": 500
+    },
+    "execution": {
+      "host": "localhost",
+      "port": 8503,
+      "max_open_orders": 100
+    },
+    "risk": {
+      "host": "localhost",
+      "port": 8504,
+      "update_interval_ms": 1000
+    },
+    "portfolio": {
+      "host": "localhost",
+      "port": 8505,
+      "update_interval_ms": 1000
+    },
+    "model": {
+      "host": "localhost",
+      "port": 8506,
+      "batch_size": 64,
+      "update_interval_s": 3600,
+      "models_dir": "data/models"
+    },
+    "feature": {
+      "host": "localhost",
+      "port": 8507,
+      "cache_size": 1000
+    },
+    "api_gateway": {
+      "host": "localhost",
+      "port": 8508,
+      "rate_limit": 1000
+    },
+    "web": {
+      "host": "localhost",
+      "port": 8509
+    },
+    "monitor": {
+      "host": "localhost",
+      "port": 8510,
+      "update_interval_ms": 5000
+    }
+  },
+  "databases": {
+    "time_series": {
+      "url": "http://localhost:8086",
+      "token": "your-token-here",
+      "org": "trading-system",
+      "bucket": "market_data"
+    },
+    "relational": {
+      "url": "postgresql://trading:trading123@localhost:5432/tradingdb",
+      "pool_size": 10,
+      "max_overflow": 20
+    },
+    "cache": {
+      "url": "redis://localhost:6379/0",
+      "ttl": 3600
+    }
+  },
+  "exchanges": {
+    "kraken": {
+      "api_key": "",
+      "api_secret": ""
+    }
+  }
+}

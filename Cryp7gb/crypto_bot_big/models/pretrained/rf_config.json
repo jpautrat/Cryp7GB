@@ -1,0 +1,10 @@
+{
+    "random_forest": {
+        "path": "models/pretrained/rf_model.pkl",
+        "type": "sklearn",
+        "class_name": "RandomForestRegressor",
+        "input_dim": 9,
+        "enabled": true,
+        "weight": 0.2
+    }
+}

@@ -1,0 +1,10 @@
+{
+    "lstm": {
+        "path": "models/pretrained/lstm_model.pth",
+        "type": "pytorch",
+        "class_name": "LSTMPricePredictor",
+        "input_dim": 9,
+        "enabled": true,
+        "weight": 0.3
+    }
+}

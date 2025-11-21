@@ -1,0 +1,10 @@
+{
+    "xgboost": {
+        "path": "models/pretrained/xgb_model.pkl",
+        "type": "sklearn",
+        "class_name": "XGBRegressor",
+        "input_dim": 9,
+        "enabled": true,
+        "weight": 0.2
+    }
+}
