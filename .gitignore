@@ -1,0 +1,43 @@
+# OS
+Thumbs.db
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.Python
+
+# Environments
+env/
+ENV/
+venv/
+.venv/
+env.bak/
+venv.bak/
+
+# Testing
+.pytest_cache/
+.tox/
+.hypothesis/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+
+# Build & packaging
+build/
+dist/
+*.egg-info/
+
+# IDE
+.vscode/
+.idea/
+
+# Logs & runtime
+*.log
+.env
+
+# Project-specific large/vendor directories
+Cryp7gb/crypto_bot_big/venv/
+Cryp7gb/crypto_bot_big/ccxt/
